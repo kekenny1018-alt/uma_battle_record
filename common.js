@@ -146,19 +146,17 @@ function triggerImportJSON(expectedModeKey) {
     input.click();
 }
 
-// --- 升級版截圖引擎 (html-to-image) ---
+// --- 截圖引擎 (回歸穩定版 html2canvas + 手機匯出防擠壓) ---
 function generateImageFromHTMLString(htmlContent, filename, widthPx = 1100) {
     document.getElementById('export_loading').style.display = 'flex';
 
-    // 外層負責藏在畫面外，避免 left: -99999px 被截圖引擎一起複製進去
     const wrapper = document.createElement('div');
     wrapper.style.position = 'fixed';
-    wrapper.style.left = '-99999px';
     wrapper.style.top = '0';
+    wrapper.style.left = '0';
     wrapper.style.zIndex = '-1000';
     wrapper.style.pointerEvents = 'none';
 
-    // 內層維持正常定位，交給 html-to-image 截圖
     const sandbox = document.createElement('div');
     sandbox.style.width = `${widthPx}px`;
     sandbox.style.backgroundColor = '#1a1a24';
@@ -181,15 +179,21 @@ function generateImageFromHTMLString(htmlContent, filename, widthPx = 1100) {
         });
     }));
 
-    waitImages.then(() => new Promise(r => setTimeout(r, 200))).then(() => {
-        return htmlToImage.toPng(sandbox, {
+    waitImages.then(() => new Promise(r => setTimeout(r, 300))).then(() => {
+        return html2canvas(sandbox, {
             backgroundColor: '#1a1a24',
-            pixelRatio: 1.5
+            scale: 1.5,
+            useCORS: true,
+            imageTimeout: 3000,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: widthPx + 100
         });
-    }).then(imgData => {
+    }).then(canvas => {
         document.body.removeChild(wrapper);
         document.getElementById('export_loading').style.display = 'none';
 
+        const imgData = canvas.toDataURL('image/png');
         const expImg = document.getElementById('exported_image');
         expImg.src = imgData;
 
@@ -206,7 +210,6 @@ function generateImageFromHTMLString(htmlContent, filename, widthPx = 1100) {
         alert("產生圖片失敗：" + err);
     });
 }
-
 function copyImageToClipboard() {
     const img = document.getElementById('exported_image');
     fetch(img.src)
