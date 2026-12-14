@@ -569,7 +569,7 @@
             const cols = isFinals ? 1 : 5;
             let ths = "";
             for (let j = 1; j <= cols; j++) ths += `<th>M${j}</th>`;
-            const tableStyle = isFinals ? "width: auto; min-width: 300px;" : "width: 100%;";
+            const tableStyle = isFinals ? "width: auto; min-width: 350px; margin: 0 auto;" : "width: 100%;";
 
             let html = `<div style="${wrapperStyle}"><h3 style="${titleStyle}">${titleLabel}</h3><div class="table-scroll-wrapper"><table class="grid-table" style="${tableStyle}"><tr><th style="width:165px;">上場陣容</th>${ths}</tr>`;
 
