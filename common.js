@@ -150,42 +150,61 @@ function triggerImportJSON(expectedModeKey) {
 function generateImageFromHTMLString(htmlContent, filename, widthPx = 1100) {
     document.getElementById('export_loading').style.display = 'flex';
 
+    // 外層負責藏在畫面外，避免 left: -99999px 被截圖引擎一起複製進去
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '-99999px';
+    wrapper.style.top = '0';
+    wrapper.style.zIndex = '-1000';
+    wrapper.style.pointerEvents = 'none';
+
+    // 內層維持正常定位，交給 html-to-image 截圖
     const sandbox = document.createElement('div');
-    sandbox.style.position = 'fixed';
-    sandbox.style.left = '-9999px';
-    sandbox.style.top = '0';
     sandbox.style.width = `${widthPx}px`;
     sandbox.style.backgroundColor = '#1a1a24';
     sandbox.style.color = '#f5f5f5';
     sandbox.style.padding = '36px';
     sandbox.style.boxSizing = 'border-box';
     sandbox.innerHTML = htmlContent;
-    document.body.appendChild(sandbox);
 
-    setTimeout(() => {
-        htmlToImage.toPng(sandbox, {
+    wrapper.appendChild(sandbox);
+    document.body.appendChild(wrapper);
+
+    // 等待所有馬娘頭像載入完成再截圖（最多等 3 秒防卡死）
+    const imgs = Array.from(sandbox.querySelectorAll('img'));
+    const waitImages = Promise.all(imgs.map(img => {
+        if (img.complete) return Promise.resolve();
+        return new Promise(resolve => {
+            img.onload = resolve;
+            img.onerror = resolve;
+            setTimeout(resolve, 3000);
+        });
+    }));
+
+    waitImages.then(() => new Promise(r => setTimeout(r, 200))).then(() => {
+        return htmlToImage.toPng(sandbox, {
             backgroundColor: '#1a1a24',
             pixelRatio: 1.5
-        }).then(imgData => {
-            document.body.removeChild(sandbox);
-            document.getElementById('export_loading').style.display = 'none';
-
-            const expImg = document.getElementById('exported_image');
-            expImg.src = imgData;
-
-            const dlBtn = document.getElementById('download_btn');
-            dlBtn.href = imgData;
-            dlBtn.download = filename;
-
-            const previewModal = document.getElementById('summary_preview_modal');
-            if (previewModal) previewModal.style.display = 'none';
-            document.getElementById('export_modal').style.display = 'flex';
-        }).catch(err => {
-            if (document.body.contains(sandbox)) document.body.removeChild(sandbox);
-            document.getElementById('export_loading').style.display = 'none';
-            alert("產生圖片失敗：" + err);
         });
-    }, 500);
+    }).then(imgData => {
+        document.body.removeChild(wrapper);
+        document.getElementById('export_loading').style.display = 'none';
+
+        const expImg = document.getElementById('exported_image');
+        expImg.src = imgData;
+
+        const dlBtn = document.getElementById('download_btn');
+        dlBtn.href = imgData;
+        dlBtn.download = filename;
+
+        const previewModal = document.getElementById('summary_preview_modal');
+        if (previewModal) previewModal.style.display = 'none';
+        document.getElementById('export_modal').style.display = 'flex';
+    }).catch(err => {
+        if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
+        document.getElementById('export_loading').style.display = 'none';
+        alert("產生圖片失敗：" + err);
+    });
 }
 
 function copyImageToClipboard() {
