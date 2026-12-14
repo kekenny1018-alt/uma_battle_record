@@ -4,126 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>賽馬娘 LOH 戰績紀錄器</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="common.css">
     <style>
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            color: #f5f5f5; 
-            margin: 0; 
-            padding: 20px; 
-            display: flex; 
-            flex-direction: column; 
-            gap: 20px; 
-            position: relative;
-        }
-
-        /* 滿版霧化背景設定 */
-        body::before {
-            content: "";
-            position: fixed;
-            top: -50px; left: -50px; right: -50px; bottom: -50px; 
-            background-image: url('5週年.jpg');
-            background-size: cover;
-            background-position: center;
-            filter: blur(25px) brightness(0.4); 
-            z-index: -1;
-        }
-
-        .main-container { display: flex; gap: 20px; align-items: stretch; flex-wrap: wrap; }
-        
-        .panel { 
-            background-color: rgba(37, 37, 48, 0.85); 
-            backdrop-filter: blur(10px);
-            padding: 20px; 
-            border-radius: 12px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
-            box-sizing: border-box; 
-        }
-        
-        .left-panel { flex: 1; min-width: 400px; }
-        .right-panel { flex: 1.8; min-width: 500px; display: flex; flex-direction: column; }
-        h2, h3 { color: #E91E63; border-bottom: 1px solid #444; padding-bottom: 10px; margin-top: 0; }
-        
-        .win-rate-panel { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
-        
-        .rate-box { 
-            flex: 1; min-width: 200px; background: rgba(50, 50, 64, 0.9); 
-            border-left: 5px solid #2196F3; padding: 25px 15px; 
-            border-radius: 8px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); 
-            display: flex; flex-direction: column; justify-content: center; 
+        :root {
+            --theme-color: #E91E63;
+            --theme-hover: #c2185b;
         }
         .rate-box.total { border-left-color: #E91E63; }
-        .rate-label { font-size: 16px; color: #aaa; margin-bottom: 10px; font-weight: bold; }
-        .rate-value { font-size: 44px; font-weight: bold; color: #fff; line-height: 1.1; font-family: 'Arial Black', Impact, sans-serif; }
-
-        .stage-title { font-size: 22px; font-weight: bold; color: #ffeb3b; background: rgba(51, 51, 51, 0.9); padding: 10px 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
-        .lock-status { font-size: 14px; font-weight: normal; padding: 3px 8px; border-radius: 4px; margin-left: 10px; vertical-align: middle; }
-        .unlocked { background-color: #E91E63; color: white; }
-        .locked { background-color: #757575; color: white; }
-
-        input[type="text"], input[type="number"], select { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #555; background-color: rgba(51, 51, 51, 0.9); color: white; box-sizing: border-box; font-size: 16px; }
-        input[disabled], select[disabled] { background-color: #444; color: #888; cursor: not-allowed; }
-        
-        .roster-setup { display: flex; gap: 15px; margin-bottom: 10px; align-items: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; }
-        .preview-avatar-btn { width: 85px; height: 85px; border-radius: 8px; object-fit: cover; background-color: #444; cursor: pointer; border: 2px solid #555; transition: 0.2s; flex-shrink: 0; }
-        .preview-avatar-btn:hover { border-color: #E91E63; transform: scale(1.05); }
-        
-        .roster-input-group { display: flex; flex: 1; gap: 10px; align-items: center; flex-wrap: nowrap; width: 100%; }
-        .roster-input-group input[type="text"] { flex: 1; min-width: 300px; max-width: 800px; font-size: 18px; padding: 10px; }
-        .roster-input-group button { white-space: nowrap; width: auto; flex-shrink: 0; padding: 10px 20px; font-size: 16px; }
-        
-        .roster-tag { background: #E91E63; padding: 5px 10px; border-radius: 15px; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; margin: 0 5px 5px 0;}
-        .roster-tag img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
-        .delete-btn { background: none; border: none; color: white; cursor: pointer; padding: 0; font-size: 16px; font-weight: bold; }
-        
-        .horse-setup { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; background: rgba(50, 50, 64, 0.8); padding: 12px; border-radius: 8px; }
-        .horse-input-row { display: flex; flex-direction: row; align-items: center; gap: 15px; }
-        .input-display-area { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; flex: 1; }
-        .input-display-area img { width: 65px; height: 65px; border-radius: 8px; object-fit: cover; background-color: #222; flex-shrink: 0; border: 2px solid #E91E63;}
-        .input-display-area span { font-size: 18px; font-weight: bold; line-height: 1.3; white-space: nowrap; flex: 1; }
-
-        .score-input-area { background-color: rgba(233, 30, 99, 0.15); padding: 15px; border-radius: 8px; border-left: 5px solid #E91E63; display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
-        .score-input-area label { font-size: 18px; font-weight: bold; color: #fff; white-space: nowrap; }
+        .score-input-area { background-color: rgba(233, 30, 99, 0.15); padding: 14px; border-radius: 8px; border-left: 5px solid #E91E63; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+        .score-input-area label { font-size: 17px; font-weight: bold; color: #fff; white-space: nowrap; }
         .score-input-area input { font-size: 24px; font-weight: bold; font-family: 'Arial Black', sans-serif; color: #FFD700; width: 150px; text-align: center; }
-
-        button { background-color: #E91E63; color: white; border: none; padding: 10px 15px; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; transition: 0.2s; }
-        button:hover { background-color: #c2185b; }
-        .action-btns { display: flex; gap: 10px; margin-top: 10px; }
-        .action-btns button { flex: 1; }
         .undo-btn { background-color: #757575; }
         .undo-btn:hover { background-color: #616161; }
-
-        /* LOH 專屬橫向戰況表樣式 */
-        .grid-table { width: 100%; border-collapse: collapse; background: rgba(50, 50, 64, 0.9); border-radius: 8px; overflow: hidden; table-layout: fixed; }
-        .grid-table th, .grid-table td { border: 1px solid #555; text-align: center; vertical-align: middle; word-wrap: break-word; }
-        .grid-table th { background-color: #2b2b36; color: #2196F3; font-size: 16px; padding: 10px 5px; }
-
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; justify-content: center; align-items: center; }
-        .modal-content { background: #252530; padding: 25px; border-radius: 12px; width: 95%; max-width: 1050px; max-height: 85vh; overflow-y: auto; border: 1px solid #E91E63; position: relative; }
-        
-        .close-modal { position: absolute; right: 15px; top: 15px; background: rgba(0,0,0,0.5); color: #fff; font-size: 24px; cursor: pointer; padding: 0; z-index: 100; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #555; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .close-modal:hover { background: #e53935; border-color: #e53935; }
-
-        .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 15px; max-height: 55vh; overflow-y: auto; padding-right: 5px; }
-        .avatar-picker-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; padding: 8px; border-radius: 8px; border: 2px solid transparent; transition: 0.2s; background: #323240; }
-        .avatar-picker-wrapper:hover { border-color: #E91E63; transform: scale(1.05); }
-        .avatar-picker-img { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background-color: #555; }
-        .avatar-picker-name { font-size: 13px; font-weight: bold; text-align: center; line-height: 1.2; color: #fff; }
-
-        /* 圖表外框樣式 */
-        .chart-container { background-color: rgba(50, 50, 64, 0.9); padding: 15px; border-radius: 8px; border: 1px solid #555; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        
+        .grid-table { min-width: 440px; }
+        .grid-table th { color: #2196F3; }
+        .chart-container { background-color: rgba(50, 50, 64, 0.9); padding: 15px; border-radius: 8px; border: 1px solid #555; }
+        .history-item-card { background: #323240; padding: 12px 15px; border-radius: 8px; display: flex; align-items: center; gap: 12px; border-left: 5px solid #E91E63; flex-wrap: wrap; }
     </style>
 </head>
 <body>
 
-    <div class="panel" style="margin-bottom: 20px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+    <div class="top-nav">
+        <a href="index.html" class="back-home-btn">← 返回首頁</a>
+        <button onclick="loadImagesFromGitHub(true)" style="background-color: #2196F3; padding: 7px 14px; font-size: 13px;">更新圖庫清單</button>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header-row">
             <h2 style="margin: 0; border: none; padding: 0;">戰馬登錄</h2>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <label style="font-weight: bold; color: #aaa; font-size: 16px; white-space: nowrap;">賽事名稱：</label>
-                <input type="text" id="tournament_name" value="LOH" placeholder="自訂賽事名稱" style="width: 200px;" onchange="saveData()">
+            <div class="tournament-input-box">
+                <label style="font-weight: bold; color: #aaa; font-size: 15px; white-space: nowrap;">賽事名稱：</label>
+                <input type="text" id="tournament_name" value="LOH" placeholder="自訂賽事名稱" onchange="saveData()">
             </div>
         </div>
         <div class="roster-setup">
@@ -134,11 +47,13 @@
                     <input type="text" id="new_horse_name" placeholder="點擊左側頭像選擇馬娘" onkeypress="if(event.key === 'Enter') addToRoster()">
                     <button onclick="addToRoster()">登錄</button>
                 </div>
-                <div style="font-size: 13px; color: #aaa; margin-top: 8px; margin-left: 4px;">提示：可使用括弧( )做備註</div>
+                <div style="font-size: 13px; color: #aaa; margin-top: 6px;">提示：可使用括弧( )做備註</div>
             </div>
         </div>
-        <div style="text-align: right; margin-bottom: 15px;">
-            <button onclick="clearAllData()" style="background-color: #f44336; padding: 5px 10px; font-size: 14px; width: auto;">格式化全部資料</button>
+        <div class="data-toolbar">
+            <button onclick="exportBackupJSON('uma_loh', 'LOH')" style="background-color: #607D8B;">匯出存檔</button>
+            <button onclick="triggerImportJSON('uma_loh')" style="background-color: #607D8B;">匯入存檔</button>
+            <button onclick="clearAllData()" style="background-color: #f44336;">格式化全部資料</button>
         </div>
         <div id="roster_display"></div>
     </div>
@@ -146,34 +61,34 @@
     <div class="main-container">
         <div class="panel left-panel">
             <div id="stage_display" class="stage-title">載入中...</div>
-            <label style="margin-bottom: 10px; display:block;">出賽陣容與分數記錄</label>
-            
+            <label style="display:block; margin-bottom:10px;">出賽陣容與分數記錄</label>
+
             <div class="horse-setup">
                 <select id="horse_a_select" onchange="onHorseChange('a')"></select>
                 <div class="horse-input-row" id="row_a" style="display:none;">
-                    <div class="input-display-area">
-                        <img id="slot_a_img" src="img/unknown.jpg" onerror="this.src=''; this.style.backgroundColor='#222'">
-                        <span id="slot_a_name"></span>
+                    <div class="input-display-area" style="width:100%;">
+                        <img id="slot_a_img" src="img/unknown.jpg" style="border: 2px solid #E91E63;" onerror="this.src=''; this.style.backgroundColor='#222'">
+                        <span id="slot_a_name" style="text-align:left;"></span>
                     </div>
                 </div>
             </div>
-            
+
             <div class="horse-setup">
                 <select id="horse_b_select" onchange="onHorseChange('b')"></select>
                 <div class="horse-input-row" id="row_b" style="display:none;">
-                    <div class="input-display-area">
-                        <img id="slot_b_img" src="img/unknown.jpg" onerror="this.src=''; this.style.backgroundColor='#222'">
-                        <span id="slot_b_name"></span>
+                    <div class="input-display-area" style="width:100%;">
+                        <img id="slot_b_img" src="img/unknown.jpg" style="border: 2px solid #E91E63;" onerror="this.src=''; this.style.backgroundColor='#222'">
+                        <span id="slot_b_name" style="text-align:left;"></span>
                     </div>
                 </div>
             </div>
-            
+
             <div class="horse-setup">
                 <select id="horse_c_select" onchange="onHorseChange('c')"></select>
                 <div class="horse-input-row" id="row_c" style="display:none;">
-                    <div class="input-display-area">
-                        <img id="slot_c_img" src="img/unknown.jpg" onerror="this.src=''; this.style.backgroundColor='#222'">
-                        <span id="slot_c_name"></span>
+                    <div class="input-display-area" style="width:100%;">
+                        <img id="slot_c_img" src="img/unknown.jpg" style="border: 2px solid #E91E63;" onerror="this.src=''; this.style.backgroundColor='#222'">
+                        <span id="slot_c_name" style="text-align:left;"></span>
                     </div>
                 </div>
             </div>
@@ -184,7 +99,7 @@
             </div>
 
             <input type="text" id="memo" placeholder="備註 (選填)">
-            
+
             <div class="action-btns">
                 <button onclick="addRecord()">儲存本場分數</button>
                 <button class="undo-btn" onclick="undoLastRecord()">回上一場</button>
@@ -192,15 +107,15 @@
         </div>
 
         <div class="panel right-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px;">
+            <div class="panel-header-row">
                 <h2 style="margin: 0; border: none; padding: 0;">近 5 張票戰況與總分走勢</h2>
             </div>
-            
+
             <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
-                <div style="flex: 2; min-width: 350px;">
+                <div style="flex: 2; min-width: 280px; overflow: hidden;">
                     <div id="current_round_container"></div>
                 </div>
-                <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 15px;">
+                <div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 15px;">
                     <div class="rate-box" style="border-left-color: #2196F3;">
                         <div class="rate-label" id="today_label">今日獲得積分 (第1天)</div>
                         <div class="rate-value" id="today_score">0</div>
@@ -213,172 +128,97 @@
             </div>
 
             <div class="chart-container">
-                <canvas id="scoreChart" style="width: 100%; max-height: 250px;"></canvas>
+                <canvas id="scoreChart" style="width: 100%; max-height: 240px;"></canvas>
             </div>
 
-            <div style="display: flex; gap: 15px; margin-top: 30px; flex-wrap: wrap;">
-                <button style="background-color: #4CAF50;" onclick="openHistoryModal()">歷史戰績明細</button>
-                <button style="background-color: #9C27B0;" onclick="previewLOHSummary()">產生戰績總結圖片</button>
+            <div style="display: flex; gap: 12px; margin-top: 25px; flex-wrap: wrap;">
+                <button style="background-color: #4CAF50; flex: 1;" onclick="openHistoryModal()">歷史戰績明細</button>
+                <button style="background-color: #9C27B0; flex: 1;" onclick="previewLOHSummary()">產生戰績總結圖片</button>
             </div>
         </div>
     </div>
 
+    <!-- 頭像選擇 -->
     <div id="avatar_modal" class="modal-overlay">
         <div class="modal-content" style="max-width: 850px;">
             <button class="close-modal" onclick="closeModal('avatar_modal')">&times;</button>
-            <h2 style="border:none; margin-bottom: 15px; margin-top: 0;">選擇馬娘頭像</h2>
-            <input type="text" id="avatar_search" placeholder="輸入關鍵字搜尋馬娘..." onkeyup="filterAvatars()" style="margin-bottom: 15px; font-size: 16px;">
+            <h2 style="border:none; margin-bottom: 12px;">選擇馬娘頭像</h2>
+            <input type="text" id="avatar_search" placeholder="輸入關鍵字搜尋馬娘..." onkeyup="filterAvatars()" style="margin-bottom: 12px;">
             <div id="avatar_grid" class="avatar-grid"></div>
         </div>
     </div>
 
+    <!-- 歷史明細 -->
     <div id="history_modal" class="modal-overlay">
         <div class="modal-content" style="max-width: 700px;">
             <button class="close-modal" onclick="closeModal('history_modal')">&times;</button>
-            <h2 style="border:none; margin-bottom: 20px; margin-top: 0; color: #E91E63;">歷史戰績</h2>
-            <div id="history_list_container" style="max-height: 60vh; overflow-y: auto; padding-right: 10px;">
-                </div>
+            <h2 style="border:none; margin-bottom: 18px;">歷史戰績明細</h2>
+            <div id="history_list_container" style="max-height: 62vh; overflow-y: auto; padding-right: 4px;"></div>
         </div>
     </div>
 
+    <!-- 最終總結報表預覽 -->
     <div id="summary_preview_modal" class="modal-overlay" style="z-index: 150;">
         <div class="modal-content" style="max-width: 1250px;">
             <button class="close-modal" onclick="closeModal('summary_preview_modal')">&times;</button>
-            <div style="text-align: right; margin-bottom: 10px; padding-right: 60px;">
-                <p style="color: #aaa; font-size: 14px; margin: 0 0 10px 0; text-align: center;">報表已產生！您現在可以使用系統截圖 (Win+Shift+S / Cmd+Shift+4) 截下整個畫面。</p>
-                <button onclick="exportSummaryToImage()" style="background-color: #2196F3; width: auto; padding: 8px 15px; font-size: 14px;">嘗試直接由系統生成長圖 (若失敗請手動截圖)</button>
+            <div style="text-align: center; margin-bottom: 12px; padding-right: 40px;">
+                <button onclick="exportSummaryToImage()" style="background-color: #2196F3; padding: 10px 20px; font-size: 15px;">匯出高畫質總結圖片</button>
             </div>
-            <div id="summary_preview_area" style="background-color: #1a1a24; padding: 30px; border-radius: 12px; border: 2px dashed #E91E63; overflow-x: auto;">
-                </div>
+            <div class="table-scroll-wrapper">
+                <div id="summary_preview_area" style="background-color: #1a1a24; padding: 25px; border-radius: 12px; border: 2px dashed #E91E63;"></div>
+            </div>
         </div>
     </div>
 
+    <!-- 截圖結果預覽與下載 -->
     <div id="export_modal" class="modal-overlay" style="z-index: 200;">
-        <div class="modal-content" style="max-width: 90%; text-align: center;">
+        <div class="modal-content" style="max-width: 92%; text-align: center;">
             <button class="close-modal" onclick="closeModal('export_modal')">&times;</button>
-            <h2 style="border:none; margin-top: 0;">圖片下載區</h2>
-            <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 15px;">
+            <h2 style="border:none;">圖片下載區</h2>
+            <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
                 <a id="download_btn" href="#" download="image.png" style="text-decoration: none;">
-                    <button style="background-color: #2196F3; width: auto; padding: 10px 20px;">下載圖片</button>
+                    <button style="background-color: #2196F3;">下載圖片</button>
                 </a>
-                <button onclick="copyImageToClipboard()" id="copy_btn" style="background-color: #4CAF50; width: auto; padding: 10px 20px;">複製圖片到剪貼簿</button>
+                <button onclick="copyImageToClipboard()" style="background-color: #4CAF50;">複製圖片到剪貼簿</button>
             </div>
-            <p style="color: #aaa; margin-bottom: 15px; font-size: 14px;">若無法下載，您可以直接對著下方圖片按「右鍵」選擇「另存圖片」或「複製圖片」。</p>
+            <p style="color: #aaa; margin-bottom: 12px; font-size: 13px;">手機可直接長按下方圖片儲存；電腦可按右鍵另存圖片。</p>
             <div style="overflow: auto; max-height: 55vh; border: 2px dashed #555; border-radius: 8px; padding: 10px; background: #1a1a24;">
-                <img id="exported_image" style="max-width: 100%; display: block; margin: 0 auto; user-select: auto; pointer-events: auto;">
+                <img id="exported_image" style="max-width: 100%; display: block; margin: 0 auto;">
             </div>
         </div>
     </div>
 
-    <div id="export_loading" class="modal-overlay" style="z-index: 300; flex-direction: column; color: white; font-size: 24px; font-weight: bold;">
+    <div id="export_loading" class="modal-overlay" style="z-index: 300; color: white; font-size: 22px; font-weight: bold;">
         正在為您繪製高畫質圖片，請稍候...
     </div>
 
+    <script src="common.js"></script>
     <script>
-        // ==========================================
-        // 自動化抓取圖片引擎
-        // ==========================================
-        const GITHUB_OWNER = 'kekenny1018-alt';
-        const GITHUB_REPO = 'uma_battle_record';
-
-        let AVAILABLE_IMAGES = ["unknown.jpg"];
-
-        async function autoLoadImages() {
-            try {
-                const response = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/img`);
-                if (!response.ok) throw new Error('API 請求失敗');
-                const data = await response.json();
-                
-                const fetchedImages = data
-                    .filter(file => file.type === 'file' && file.name.match(/\.(jpg|jpeg|png)$/i))
-                    .map(file => file.name);
-
-                AVAILABLE_IMAGES = ["unknown.jpg", ...fetchedImages.filter(n => n !== "unknown.jpg")];
-                initAvatarGrid();
-            } catch (error) {
-                console.error("自動抓取圖片失敗:", error);
-                initAvatarGrid();
-            }
-        }
-
-        autoLoadImages();
-
         let roster = JSON.parse(localStorage.getItem('uma_loh_roster')) || [];
         let records = JSON.parse(localStorage.getItem('uma_loh_records')) || [];
         let scoreChart = null;
 
-        function getBaseName(name) { return name.split('(')[0]; }
-        function formatName(name) { return name.replace(/\((.*?)\)/g, '<br>$1'); }
-        function getHorseImg(name) {
-            const h = roster.find(r => r.name === name);
-            if (h && h.image && h.image !== "unknown.jpg") return `img/${h.image}`;
-            return "img/unknown.jpg"; 
-        }
-
-        function initAvatarGrid() {
-            const grid = document.getElementById('avatar_grid');
-            if (AVAILABLE_IMAGES.length === 0) return;
-            
-            grid.innerHTML = AVAILABLE_IMAGES.map(filename => {
-                const baseName = filename.split('.').slice(0, -1).join('.');
-                let isUnknown = filename === "unknown.jpg";
-                let displayName = isUnknown ? "請選擇" : formatName(baseName);
-                return `
-                <div class="avatar-picker-wrapper" data-name="${baseName}" data-is-unknown="${isUnknown}" onclick="selectAvatar('${filename}')">
-                    <img src="img/${filename}" class="avatar-picker-img" title="${baseName}" onerror="this.src=''; this.style.backgroundColor='#444'">
-                    <span class="avatar-picker-name">${displayName}</span>
-                </div>`;
-            }).join('');
-        }
-
-        function openAvatarModal() {
-            document.getElementById('avatar_modal').style.display = 'flex';
-            document.getElementById('avatar_search').value = '';
-            filterAvatars(); 
-            document.getElementById('avatar_search').focus();
-        }
-
-        function filterAvatars() {
-            const query = document.getElementById('avatar_search').value.toLowerCase();
-            const items = document.querySelectorAll('.avatar-picker-wrapper');
-            items.forEach(item => {
-                const name = item.getAttribute('data-name').toLowerCase();
-                if (name.includes(query) || item.getAttribute('data-is-unknown') === "true") item.style.display = 'flex';
-                else item.style.display = 'none';
-            });
-        }
-
-        function selectAvatar(filename) {
-            document.getElementById('preview_avatar').src = `img/${filename}`;
-            document.getElementById('selected_filename').value = filename;
-            if (filename !== "unknown.jpg") {
-                document.getElementById('new_horse_name').value = filename.split('.').slice(0, -1).join('.');
-            } else {
-                document.getElementById('new_horse_name').value = "";
-            }
-            closeModal('avatar_modal');
-        }
-
         function addToRoster() {
-            let name = document.getElementById('new_horse_name').value.trim();
+            const name = document.getElementById('new_horse_name').value.trim();
             const imgFile = document.getElementById('selected_filename').value || "unknown.jpg";
 
             if (imgFile === "unknown.jpg") return alert("請先點擊左側方塊選擇馬娘頭像！");
             if (!name) return alert("請輸入馬娘暱稱！");
-            if (roster.find(h => h.name === name)) return alert("這隻馬娘的暱稱已在名冊內！(如需更換圖片請先刪除舊的)");
-            
+            if (roster.find(h => h.name === name)) return alert("這隻馬娘的暱稱已在名冊內！");
+
             roster.push({ name, image: imgFile });
-            
             document.getElementById('new_horse_name').value = "";
             document.getElementById('selected_filename').value = "unknown.jpg";
             document.getElementById('preview_avatar').src = "img/unknown.jpg";
-            saveData(); updateAllUI();
+            saveData();
+            updateAllUI();
         }
 
         function deleteFromRoster(name) {
-            if(confirm(`確定刪除「${name}」？戰績不會遺失，但無法再被選取。`)) {
+            if (confirm(`確定刪除「${name}」？戰績不會遺失，但無法再被選取。`)) {
                 roster = roster.filter(h => h.name !== name);
-                saveData(); updateAllUI();
+                saveData();
+                updateAllUI();
             }
         }
 
@@ -386,8 +226,8 @@
             document.getElementById('roster_display').innerHTML = roster.map(h => {
                 const imgSrc = h.image ? `img/${h.image}` : 'img/unknown.jpg';
                 return `<span class="roster-tag">
-                            <img src="${imgSrc}" onerror="this.src=''; this.style.backgroundColor='#222'"> 
-                            <span style="display:inline-block; vertical-align:middle; text-align:center; line-height:1.2;">${formatName(h.name)}</span> 
+                            <img src="${imgSrc}" onerror="this.src=''; this.style.backgroundColor='#222'">
+                            <span style="display:inline-block; vertical-align:middle; text-align:center; line-height:1.2;">${formatName(h.name)}</span>
                             <button class="delete-btn" onclick="deleteFromRoster('${h.name}')">&times;</button>
                         </span>`;
             }).join('');
@@ -401,7 +241,7 @@
         }
 
         function clearAllData() {
-            if(confirm("警告：這會清空所有的 LOH 馬娘與戰績，且無法復原！確定要重置嗎？")) {
+            if (confirm("警告：這會清空所有的 LOH 馬娘與戰績，且無法復原！確定要重置嗎？")) {
                 localStorage.removeItem('uma_loh_roster');
                 localStorage.removeItem('uma_loh_records');
                 location.reload();
@@ -409,61 +249,47 @@
         }
 
         function getStageInfo(global_match) {
-            let isLocked = false;
-            let canPlay = true;
-            let title = "", shortTitle = "";
-
             if (global_match <= 30) {
-                let day = Math.ceil(global_match / 5);
-                let match_in_day = (global_match - 1) % 5 + 1;
-                shortTitle = `第 ${day} 天`;
-                title = `賽程 ${shortTitle} (第 ${match_in_day} 張票)`;
-            } else {
-                shortTitle = title = "LOH 賽程已全部結束 (共 30 張票)";
-                canPlay = false; isLocked = true;
+                const day = Math.ceil(global_match / 5);
+                const match_in_day = (global_match - 1) % 5 + 1;
+                return { match: global_match, title: `賽程 第 ${day} 天 (第 ${match_in_day} 張票)`, canPlay: true, day };
             }
-            return { match: global_match, title, shortTitle, isLocked, canPlay, day: Math.ceil(global_match / 5) };
+            return { match: global_match, title: "LOH 賽程已全部結束 (共 30 張票)", canPlay: false, day: 6 };
         }
 
         function updateAllUI() {
             updateRosterUI();
             updateDropdownOptions();
-            
-            const stage = getStageInfo(records.length + 1);
-            const lockTag = stage.isLocked ? `<span class="lock-status locked">鎖定</span>` : "";
-            document.getElementById('stage_display').innerHTML = `${stage.title} ${lockTag}`;
 
-            ['a', 'b', 'c'].forEach((slot, idx) => {
-                const select = document.getElementById(`horse_${slot}_select`);
-                select.disabled = stage.isLocked || !stage.canPlay;
-                if (stage.isLocked && records.length > 0) select.value = records[records.length - 1].lineup[idx].name;
+            const stage = getStageInfo(records.length + 1);
+            document.getElementById('stage_display').innerText = stage.title;
+
+            ['a', 'b', 'c'].forEach(slot => {
+                document.getElementById(`horse_${slot}_select`).disabled = !stage.canPlay;
                 onHorseChange(slot);
             });
-            
-            document.getElementById('ticket_score').disabled = stage.isLocked || !stage.canPlay;
+            document.getElementById('ticket_score').disabled = !stage.canPlay;
 
             updateScoreBoard();
             updateGridTable();
             initOrUpdateChart();
 
-            if(document.getElementById('history_modal').style.display === 'flex') {
+            if (document.getElementById('history_modal').style.display === 'flex') {
                 openHistoryModal();
             }
         }
 
         function updateHorseSelectDisabledState() {
-            const selectedNames = ['a', 'b', 'c'].map(s => document.getElementById(`horse_${s}_select`).value).filter(v => v);
             ['a', 'b', 'c'].forEach(slot => {
                 const select = document.getElementById(`horse_${slot}_select`);
                 Array.from(select.options).forEach(opt => {
                     if (!opt.value) { opt.disabled = false; return; }
                     const optBase = getBaseName(opt.value);
-                    const isSelectedElsewhere = ['a', 'b', 'c'].some(otherSlot => {
+                    opt.disabled = ['a', 'b', 'c'].some(otherSlot => {
                         if (otherSlot === slot) return false;
                         const otherVal = document.getElementById(`horse_${otherSlot}_select`).value;
                         return otherVal && getBaseName(otherVal) === optBase;
                     });
-                    opt.disabled = isSelectedElsewhere;
                 });
             });
         }
@@ -485,14 +311,13 @@
             const nameEl = document.getElementById(`slot_${slot}_name`);
             const stage = getStageInfo(records.length + 1);
 
-            if (!name || !stage.canPlay) { 
+            if (!name || !stage.canPlay) {
                 rowWrapper.style.display = "none";
             } else {
                 const horse = roster.find(h => h.name === name);
-                rowWrapper.style.display = "flex"; imgEl.style.display = "block"; nameEl.style.display = "flex";
-                const imgSrc = horse.image && horse.image !== "unknown.jpg" ? `img/${horse.image}` : 'img/unknown.jpg';
-                imgEl.src = imgSrc;
-                nameEl.style.color = '#f5f5f5'; nameEl.innerHTML = formatName(horse.name);
+                rowWrapper.style.display = "flex";
+                imgEl.src = (horse && horse.image && horse.image !== "unknown.jpg") ? `img/${horse.image}` : 'img/unknown.jpg';
+                nameEl.innerHTML = formatName(horse.name);
             }
             updateHorseSelectDisabledState();
         }
@@ -500,12 +325,12 @@
         function addRecord() {
             const stageInfo = getStageInfo(records.length + 1);
             if (!stageInfo.canPlay) return alert("LOH 30 張票已全部打完！");
-            
-            const lineup = []; 
+
+            const lineup = [];
             for (const slot of ['a', 'b', 'c']) {
                 const name = document.getElementById(`horse_${slot}_select`).value;
                 if (!name) return alert("陣容未填滿，請選擇三隻馬娘！");
-                const horse = roster.find(h => h.name === name) || {name, image: "unknown.jpg"};
+                const horse = roster.find(h => h.name === name) || { name, image: "unknown.jpg" };
                 lineup.push({ name, image: horse.image });
             }
 
@@ -515,24 +340,26 @@
             const scoreInput = document.getElementById('ticket_score').value;
             if (scoreInput === "" || scoreInput < 0 || scoreInput > 1000) return alert("請輸入正確的分數 (0 ~ 1000)。");
 
-            records.push({ 
-                match_id: stageInfo.match, 
+            records.push({
+                match_id: stageInfo.match,
                 day: stageInfo.day,
-                lineup, 
+                lineup,
                 score: parseInt(scoreInput, 10),
-                memo: document.getElementById('memo').value 
+                memo: document.getElementById('memo').value
             });
-            
+
             document.getElementById('ticket_score').value = "";
             document.getElementById('memo').value = "";
-            saveData(); updateAllUI();
+            saveData();
+            updateAllUI();
         }
 
         function undoLastRecord() {
             if (records.length === 0) return alert("無紀錄可復原。");
             if (confirm("確定刪除上一張票的紀錄嗎？")) {
                 records.pop();
-                saveData(); updateAllUI();
+                saveData();
+                updateAllUI();
             }
         }
 
@@ -540,15 +367,12 @@
             const baseScore = 4000;
             let totalAddedScore = 0;
             let currentDayScore = 0;
-            
             let currentDay = records.length > 0 ? records[records.length - 1].day : 1;
-            if(records.length === 30) currentDay = 6;
+            if (records.length === 30) currentDay = 6;
 
             records.forEach(r => {
                 totalAddedScore += r.score;
-                if (r.day === currentDay) {
-                    currentDayScore += r.score;
-                }
+                if (r.day === currentDay) currentDayScore += r.score;
             });
 
             document.getElementById('today_label').innerText = `今日獲得積分 (第 ${currentDay} 天)`;
@@ -558,42 +382,39 @@
 
         function buildLOHListHTML(chunkArray) {
             if (chunkArray.length === 0) return "<p style='color:#888'>尚無紀錄。</p>";
-            
+
             const latestLineup = chunkArray[chunkArray.length - 1].lineup;
-            let avatarsHtml = `<div style="display: flex; justify-content: center; gap: 25px; margin-bottom: 20px;">`;
+            let avatarsHtml = `<div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 16px;">`;
             latestLineup.forEach(h => {
                 const imgSrc = h.image !== "unknown.jpg" ? `img/${h.image}` : "img/unknown.jpg";
-                avatarsHtml += `<img src="${imgSrc}" title="${h.name}" style="width: 75px; height: 75px; border-radius: 12px; object-fit: cover; border: 3px solid #E91E63; background-color: #222; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">`;
+                avatarsHtml += `<img src="${imgSrc}" title="${h.name}" style="width: 68px; height: 68px; border-radius: 12px; object-fit: cover; border: 3px solid #E91E63; background-color: #222;">`;
             });
             avatarsHtml += `</div>`;
 
-            let cols = 5;
-            let ths = "";
-            let scoreTds = "";
-            let memoTds = "";
-            const hasMemo = chunkArray.some(match => match.memo && match.memo.trim() !== "");
+            let ths = "", scoreTds = "", memoTds = "";
+            const hasMemo = chunkArray.some(m => m.memo && m.memo.trim() !== "");
 
-            for(let j=0; j<cols; j++) {
+            for (let j = 0; j < 5; j++) {
                 if (j < chunkArray.length) {
                     const r = chunkArray[j];
                     ths += `<th>票 ${r.match_id}</th>`;
-                    scoreTds += `<td style="font-size: 36px; font-weight: 900; color: #FFD700; padding: 15px 5px; font-family: 'Arial Black', Impact, sans-serif;">${r.score}</td>`;
-                    if (hasMemo) memoTds += `<td style="color: #aaa; font-size: 14px; padding: 8px; background-color: rgba(42, 42, 53, 0.9);">${r.memo || ""}</td>`;
+                    scoreTds += `<td style="font-size: 32px; font-weight: 900; color: #FFD700; padding: 12px 4px; font-family: 'Arial Black', Impact, sans-serif;">${r.score}</td>`;
+                    if (hasMemo) memoTds += `<td style="color: #aaa; font-size: 13px; padding: 6px; background-color: rgba(42, 42, 53, 0.9);">${r.memo || ""}</td>`;
                 } else {
                     ths += `<th>-</th>`;
-                    scoreTds += `<td style="color: #555; font-size: 24px; padding: 15px 5px;">-</td>`;
+                    scoreTds += `<td style="color: #555; font-size: 22px; padding: 12px 4px;">-</td>`;
                     if (hasMemo) memoTds += `<td style="background-color: rgba(42, 42, 53, 0.9);"></td>`;
                 }
             }
 
-            let html = avatarsHtml + `
-                <table class="grid-table" style="width: 100%; table-layout: fixed;">
-                    <tr>${ths}</tr>
-                    <tr>${scoreTds}</tr>
-                    ${hasMemo ? `<tr>${memoTds}</tr>` : ""}
-                </table>
-            `;
-            return html;
+            return avatarsHtml + `
+                <div class="table-scroll-wrapper">
+                    <table class="grid-table">
+                        <tr>${ths}</tr>
+                        <tr>${scoreTds}</tr>
+                        ${hasMemo ? `<tr>${memoTds}</tr>` : ""}
+                    </table>
+                </div>`;
         }
 
         function updateGridTable() {
@@ -602,20 +423,13 @@
                 container.innerHTML = "<p style='color:#888'>尚無紀錄，請輸入您的第一張票分數。</p>";
                 return;
             }
-            const recentRecords = records.slice(-5); 
-            container.innerHTML = buildLOHListHTML(recentRecords);
+            container.innerHTML = buildLOHListHTML(records.slice(-5));
         }
 
-        // --- 初始化或更新 Chart.js 圖表 (改為長條圖) ---
         function initOrUpdateChart() {
             const ctx = document.getElementById('scoreChart').getContext('2d');
-            
-            let labels = [];
-            let dataPoints = [];
-            for (let i = 0; i < records.length; i++) {
-                labels.push('票 ' + (i + 1));
-                dataPoints.push(records[i].score);
-            }
+            const labels = records.map((_, i) => '票 ' + (i + 1));
+            const dataPoints = records.map(r => r.score);
 
             if (scoreChart) {
                 scoreChart.data.labels = labels;
@@ -623,13 +437,13 @@
                 scoreChart.update();
             } else {
                 scoreChart = new Chart(ctx, {
-                    type: 'bar', // 正式改為長條圖
+                    type: 'bar',
                     data: {
-                        labels: labels,
+                        labels,
                         datasets: [{
                             label: '單張票分數',
                             data: dataPoints,
-                            backgroundColor: 'rgba(255, 215, 0, 0.7)', 
+                            backgroundColor: 'rgba(255, 215, 0, 0.72)',
                             borderColor: '#FFD700',
                             borderWidth: 1,
                             borderRadius: 4
@@ -642,46 +456,36 @@
                             legend: { display: false },
                             tooltip: {
                                 callbacks: {
-                                    label: function(context) { return ' 分數: ' + context.raw; }
+                                    label: ctx => ' 分數: ' + ctx.raw
                                 }
                             }
                         },
                         scales: {
-                            x: {
-                                ticks: { color: '#aaa' },
-                                grid: { display: false } 
-                            },
-                            y: {
-                                min: 0,
-                                max: 1000, 
-                                ticks: { color: '#aaa', font: { size: 14 } },
-                                grid: { color: '#444' }
-                            }
+                            x: { ticks: { color: '#aaa' }, grid: { display: false } },
+                            y: { min: 0, max: 1000, ticks: { color: '#aaa', font: { size: 13 } }, grid: { color: '#444' } }
                         }
                     }
                 });
             }
         }
 
-        // --- LOH 歷史戰績垂直明細 ---
-        function openHistoryModal() { 
+        function openHistoryModal() {
             const container = document.getElementById('history_list_container');
             if (records.length === 0) {
-                container.innerHTML = "<p style='color:#888; text-align:center; font-size: 18px;'>尚無任何戰績紀錄。</p>";
+                container.innerHTML = "<p style='color:#888; text-align:center;'>尚無任何戰績紀錄。</p>";
             } else {
-                let html = '<div style="display:flex; flex-direction:column; gap:12px;">';
+                let html = '<div style="display:flex; flex-direction:column; gap:10px;">';
                 [...records].reverse().forEach(r => {
-                    let teamHtml = r.lineup.map(h => {
+                    const teamHtml = r.lineup.map(h => {
                         const imgSrc = h.image !== "unknown.jpg" ? `img/${h.image}` : "img/unknown.jpg";
-                        return `<img src="${imgSrc}" title="${h.name}" style="width:45px; height:45px; border-radius:8px; object-fit:cover; border:2px solid #E91E63; background-color: #222;">`;
+                        return `<img src="${imgSrc}" title="${h.name}" style="width:42px; height:42px; border-radius:8px; object-fit:cover; border:2px solid #E91E63; background-color: #222;">`;
                     }).join('');
-                    
                     html += `
-                    <div style="background:#323240; padding:15px; border-radius:8px; display:flex; align-items:center; gap:15px; border-left:5px solid #E91E63; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
-                        <div style="font-weight:bold; color:#E91E63; width:60px; font-size: 18px; text-align: center;">票 ${r.match_id}</div>
-                        <div style="display:flex; gap:8px; flex:1;">${teamHtml}</div>
-                        ${r.memo ? `<div style="color:#aaa; font-size:14px; flex:2;">📝 ${r.memo}</div>` : '<div style="flex:2;"></div>'}
-                        <div style="font-size:28px; font-weight:900; color:#FFD700; font-family:'Arial Black', sans-serif;">+${r.score}</div>
+                    <div class="history-item-card">
+                        <div style="font-weight:bold; color:#E91E63; width:55px; font-size: 16px;">票 ${r.match_id}</div>
+                        <div style="display:flex; gap:6px;">${teamHtml}</div>
+                        <div style="color:#aaa; font-size:13px; flex:1; min-width:80px;">${r.memo ? '📝 ' + r.memo : ''}</div>
+                        <div style="font-size:24px; font-weight:900; color:#FFD700; font-family:'Arial Black', sans-serif;">+${r.score}</div>
                     </div>`;
                 });
                 html += '</div>';
@@ -690,158 +494,69 @@
             document.getElementById('history_modal').style.display = 'flex';
         }
 
-        // --- 產生 LOH 總結報表預覽 ---
         function previewLOHSummary() {
             if (records.length === 0) return alert("目前完全沒有紀錄！");
-            
             const summaryContainer = document.getElementById('summary_preview_area');
             const tName = document.getElementById('tournament_name').value.trim() || 'LOH';
-            
-            const baseScore = 4000;
-            const totalAddedScore = records.reduce((sum, r) => sum + r.score, 0);
-            const finalScore = baseScore + totalAddedScore;
+            const finalScore = 4000 + records.reduce((sum, r) => sum + r.score, 0);
 
             let html = `
-                <div style="min-width: 1150px;">
-                    <div style="text-align:center; margin-bottom:30px; border-bottom:2px dashed #444; padding-bottom:20px;">
-                        <h1 style="color:#ffeb3b; font-size:42px; margin:0 0 10px 0;">${tName} 戰績總結</h1>
-                        <h2 style="color:#4CAF50; font-size: 28px; margin:0;">最終累計總分: ${finalScore} pt</h2>
+                <div style="min-width: 1100px;">
+                    <div style="text-align:center; margin-bottom:25px; border-bottom:2px dashed #444; padding-bottom:18px;">
+                        <h1 style="color:#ffeb3b; font-size:40px; margin:0 0 8px 0;">${tName} 戰績總結</h1>
+                        <h2 style="color:#4CAF50; font-size: 26px; margin:0; border:none;">最終累計總分: ${finalScore} pt</h2>
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 20px;">
-            `;
-            
-            // LOH 固定 6 天，每天 5 張票
+                    <div style="display: flex; flex-direction: column; gap: 18px;">`;
+
             for (let day = 1; day <= 6; day++) {
                 const startIdx = (day - 1) * 5;
                 const chunk = records.slice(startIdx, startIdx + 5);
-                
-                // 如果這一天還沒打，就直接跳過不顯示
-                if (chunk.length === 0 && day > Math.ceil(records.length / 5)) continue; 
+                if (chunk.length === 0 && day > Math.ceil(records.length / 5)) continue;
 
-                let ths = "";
-                let teamTds = "";
-                let scoreTds = "";
-
+                let ths = "", teamTds = "", scoreTds = "";
                 for (let j = 0; j < 5; j++) {
-                    const globalMatchId = startIdx + j + 1;
-                    ths += `<th>票 ${globalMatchId}</th>`;
-                    
+                    ths += `<th>票 ${startIdx + j + 1}</th>`;
                     if (j < chunk.length) {
                         const r = chunk[j];
-                        let avatarsHtml = `<div style="display:flex; justify-content:center; gap:8px;">`;
-                        r.lineup.forEach(h => {
+                        const avatarsHtml = r.lineup.map(h => {
                             const imgSrc = h.image !== "unknown.jpg" ? `img/${h.image}` : "img/unknown.jpg";
-                            avatarsHtml += `<img src="${imgSrc}" style="width:50px; height:50px; border-radius:8px; object-fit:cover; border:2px solid #E91E63; background:#222;">`;
-                        });
-                        avatarsHtml += `</div>`;
-                        
-                        teamTds += `<td style="padding:15px 10px;">${avatarsHtml}</td>`;
-                        scoreTds += `<td style="font-size:36px; font-weight:900; color:#FFD700; font-family:'Arial Black', sans-serif;">+${r.score}</td>`;
+                            return `<img src="${imgSrc}" style="width:48px; height:48px; border-radius:8px; object-fit:cover; border:2px solid #E91E63; background:#222;">`;
+                        }).join('');
+                        teamTds += `<td style="padding:12px 8px;"><div style="display:flex; justify-content:center; gap:6px;">${avatarsHtml}</div></td>`;
+                        scoreTds += `<td style="font-size:32px; font-weight:900; color:#FFD700; font-family:'Arial Black', sans-serif;">+${r.score}</td>`;
                     } else {
-                        teamTds += `<td style="padding:15px 10px; color:#555;">-</td>`;
-                        scoreTds += `<td style="font-size:24px; color:#555;">-</td>`;
+                        teamTds += `<td style="padding:12px 8px; color:#555;">-</td>`;
+                        scoreTds += `<td style="font-size:22px; color:#555;">-</td>`;
                     }
                 }
 
                 html += `
-                    <div style="background:rgba(50, 50, 64, 0.9); border-radius:12px; border-left:6px solid #2196F3; padding:20px; border: 1px solid #444;">
-                        <h3 style="color:#2196F3; margin-top:0; margin-bottom:15px; border:none; padding:0; font-size: 22px;">第 ${day} 天</h3>
-                        <table class="grid-table" style="width:100%; table-layout:fixed; border-collapse: collapse;">
+                    <div style="background:rgba(50, 50, 64, 0.9); border-radius:12px; border-left:6px solid #2196F3; padding:18px; border: 1px solid #444;">
+                        <h3 style="color:#2196F3; margin:0 0 12px 0; border:none; padding:0; font-size: 20px;">第 ${day} 天</h3>
+                        <table class="grid-table" style="width:100%;">
                             <tr>${ths}</tr>
                             <tr>${teamTds}</tr>
                             <tr>${scoreTds}</tr>
                         </table>
-                    </div>
-                `;
+                    </div>`;
             }
-            
+
             html += `</div></div>`;
             summaryContainer.innerHTML = html;
             document.getElementById('summary_preview_modal').style.display = 'flex';
         }
 
-        // --- 總結報表下載按鈕綁定 ---
         function exportSummaryToImage() {
             const sourceElement = document.getElementById('summary_preview_area');
             if (!sourceElement) return;
             const tName = document.getElementById('tournament_name').value.trim() || 'LOH';
-            generateImageFromHTMLString(sourceElement.innerHTML, `${tName}_戰績總結_${new Date().toISOString().slice(0,10)}.png`, true);
+            generateImageFromHTMLString(sourceElement.innerHTML, `${tName}_戰績總結_${new Date().toISOString().slice(0, 10)}.png`, 1220);
         }
-
-        // --- 純字串注入截圖引擎 (確保 LOH 也能完美生圖) ---
-        function generateImageFromHTMLString(htmlContent, filename, isSummary = false) {
-            document.getElementById('export_loading').style.display = 'flex';
-            window.scrollTo(0, 0); 
-
-            const sandbox = document.createElement('div');
-            sandbox.style.position = 'fixed';
-            sandbox.style.top = '0';
-            sandbox.style.left = '0';
-            sandbox.style.width = isSummary ? '1250px' : '1100px'; 
-            sandbox.style.backgroundColor = '#1a1a24';
-            sandbox.style.color = '#f5f5f5';
-            sandbox.style.padding = '40px';
-            sandbox.style.zIndex = '-1000'; 
-            
-            sandbox.innerHTML = htmlContent;
-            document.body.appendChild(sandbox);
-
-            setTimeout(() => {
-                html2canvas(sandbox, {
-                    backgroundColor: "#1a1a24",
-                    scale: 1.5,
-                    useCORS: true,
-                    imageTimeout: 3000 // 防卡死機制
-                }).then(canvas => {
-                    document.body.removeChild(sandbox);
-                    document.getElementById('export_loading').style.display = 'none';
-
-                    const imgData = canvas.toDataURL("image/png");
-                    const expImg = document.getElementById('exported_image');
-                    expImg.src = imgData;
-
-                    const dlBtn = document.getElementById('download_btn');
-                    dlBtn.href = imgData;
-                    dlBtn.download = filename;
-
-                    document.getElementById('summary_preview_modal').style.display = 'none';
-                    document.getElementById('export_modal').style.display = 'flex';
-                }).catch(err => {
-                    if (document.body.contains(sandbox)) document.body.removeChild(sandbox);
-                    document.getElementById('export_loading').style.display = 'none';
-                    alert("產生圖片失敗！請檢查是否有圖片檔名輸入錯誤。\n詳細錯誤: " + err);
-                });
-            }, 800); 
-        }
-
-        function copyImageToClipboard() {
-            const img = document.getElementById('exported_image');
-            try {
-                fetch(img.src)
-                .then(res => res.blob())
-                .then(blob => {
-                    navigator.clipboard.write([
-                        new ClipboardItem({ 'image/png': blob })
-                    ]).then(() => {
-                        alert('圖片已成功複製到剪貼簿！可以直接貼上 (Ctrl+V) 分享了。');
-                    }).catch(err => {
-                        alert('您的瀏覽器不允許網頁直接寫入剪貼簿，請點擊上方按鈕下載圖片。');
-                    });
-                });
-            } catch (e) {
-                alert('您的瀏覽器環境不支援此功能，請使用下載按鈕。');
-            }
-        }
-
-        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-        window.onclick = function(e) { if (e.target.classList.contains('modal-overlay')) e.target.style.display = "none"; }
 
         const savedTName = localStorage.getItem('uma_loh_tournament');
-        if (savedTName) {
-            const tNameInput = document.getElementById('tournament_name');
-            if (tNameInput) tNameInput.value = savedTName;
-        }
+        if (savedTName) document.getElementById('tournament_name').value = savedTName;
 
+        loadImagesFromGitHub(false);
         updateAllUI();
     </script>
 </body>
